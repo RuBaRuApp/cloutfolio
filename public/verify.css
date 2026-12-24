@@ -1,0 +1,11 @@
+.proof{border-radius:0 18px 18px 0;padding:clamp(16px,3vw,28px);font-size:15px}
+.proofbar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;font-size:20px}
+.proofbar small{color:#92e7d2;font:12px monospace}
+.proof p{color:#becdc9;max-width:70ch}
+#verify{background:#cbff00;color:#101713;border:0;border-radius:30px;padding:12px 20px;font:bold 15px Arial;cursor:pointer}
+#verify:hover{background:#deff65}
+#result{display:inline-block;margin:10px;font-size:14px}
+.proof summary{cursor:pointer;padding:14px 0 0;margin-top:12px;border-top:1px solid #374741}
+#ledger article{display:grid;gap:6px;padding:14px 16px;margin-top:12px;background:#091513;border-radius:12px;border-left:2px solid #6ddcca}
+#ledger time,#ledger span{font-size:13px;color:#aebfb9}
+#ledger code{overflow-wrap:anywhere;font-size:13px;color:#95eada}

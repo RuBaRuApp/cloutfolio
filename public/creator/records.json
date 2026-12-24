@@ -1,0 +1,41 @@
+[
+  {
+    "record": {
+      "id": "AM-0248",
+      "time": "2026-12-19T09:30:00Z",
+      "event": "Four social accounts assessed",
+      "scores": [
+        79,
+        null
+      ],
+      "previous": "genesis"
+    },
+    "hash": "0xad8cd1bf0ac14ac1d0929963b6d7a17e2f7d28730dbfb465383e5b757a3a1e70"
+  },
+  {
+    "record": {
+      "id": "AM-0248",
+      "time": "2027-01-12T11:45:00Z",
+      "event": "New Instagram linked · prior score retained",
+      "scores": [
+        79,
+        null
+      ],
+      "previous": "0xad8cd1bf0ac14ac1d0929963b6d7a17e2f7d28730dbfb465383e5b757a3a1e70"
+    },
+    "hash": "0x82c0c09190ae9a6594ca4354053f0d9adb2ea87379a5184dff3cbb82186038b8"
+  },
+  {
+    "record": {
+      "id": "AM-0248",
+      "time": "2027-01-22T16:10:00Z",
+      "event": "First collaboration completed",
+      "scores": [
+        79,
+        92
+      ],
+      "previous": "0x82c0c09190ae9a6594ca4354053f0d9adb2ea87379a5184dff3cbb82186038b8"
+    },
+    "hash": "0x2a778c7178719bfb5ad9bfda62ea9d1861096fe39dff500755f19b8be7358e99"
+  }
+]
