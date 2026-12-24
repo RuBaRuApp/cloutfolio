@@ -12,7 +12,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "cloutfolio",
-    "database_id": "00000000-0000-0000-0000-000000000000",
+    "database_id": "2ab2a981-42a0-41c5-85b8-ffb7dcbc1b1e",
     "migrations_dir": "drizzle"
   }]
 }
