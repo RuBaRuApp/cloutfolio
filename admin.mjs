@@ -37,7 +37,7 @@ export async function dashboard(req,env,url,reply){
  const csv=url.pathname.endsWith('.csv')
  if(!csv&&url.pathname!=='/admin/data'){
   const nonce=crypto.randomUUID()
-  return reply(shell(nonce),200,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer',
+  return reply(shell(nonce),200,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin',
    'Content-Security-Policy':"default-src 'none'; connect-src 'self'; img-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; frame-ancestors 'none';base-uri 'none'"})
  }
  const q=url.searchParams,role=q.get('role')||'all',status=q.get('status')||'all'

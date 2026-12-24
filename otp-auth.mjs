@@ -11,7 +11,7 @@ const random=()=>base64url.encode(crypto.getRandomValues(new Uint8Array(32)))
 const digest=async value=>base64url.encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))))
 const cookie=(key,value,age)=>key+'='+value+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age
 const read=(req,key)=>(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(key+'='))?.slice(key.length+1)
-const policy={'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
+const policy={'Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
 
 function code(){
  const n=new Uint32Array(1)
