@@ -5,6 +5,7 @@ import site from './worker.mjs'
 const db=new DatabaseSync(':memory:')
 db.exec(fs.readFileSync('drizzle/0000_waitlist.sql','utf8'))
 db.exec(fs.readFileSync('drizzle/0001_welcome.sql','utf8'))
+db.exec(fs.readFileSync('drizzle/0002_delivery.sql','utf8'))
 const env={ASSETS:{fetch:r=>new Response(fs.readFileSync('public'+new URL(r.url).pathname.replace(/\/$/,'/index.html')))},WAITLIST_OWNER:'owner@example.org',DB:{prepare(sql){
  const stmt=db.prepare(sql)
  return {bind(...params){this.params=params;return this},run(){stmt.run(...this.params)},all(){return {results:stmt.all(...this.params||[])}},first(){return stmt.get(...this.params||[])}}
@@ -68,3 +69,30 @@ assert.equal(vars.WELCOME_FROM,'Cloutfolio <welcome@updates.cloutfolio.xyz>')
 assert.equal(configured(vars),false)
 assert.equal(configured({...vars,RESEND_API_KEY:'mock'}),true)
 console.log('Sender configuration passed')
+import {dashboard} from './admin.mjs'
+import {Webhook} from 'standardwebhooks'
+const query=path=>dashboard(new Request(origin+path),env,new URL(origin+path),(body,status,headers)=>new Response(body,{status,headers}))
+const stats=async search=>(await query('/admin/data?'+search)).json()
+assert.equal((await request('/admin/data')).status,403)
+assert.equal((await stats('role=brand')).total,3)
+assert.equal((await stats('q=welcome')).total,1)
+assert.equal((await stats('')).growth.reduce((n,x)=>n+x.lost,0),1)
+db.prepare("INSERT INTO waitlist(email,role,consent) VALUES('=formula@example.org','brand','test')").run()
+assert.match(await (await query(csv+'brand')).text(),/"'=formula/)
+assert.equal((await query(csv+'bogus')).status,400)
+env.RESEND_WEBHOOK_SECRET='whsec_'+Buffer.from(crypto.randomUUID()).toString('base64')
+db.prepare("UPDATE waitlist SET message_id='item1' WHERE email='welcome@example.org'").run()
+async function emit(type,invalid=false){
+ const now=new Date()
+ const body=JSON.stringify({type:'email.'+type,created_at:now.toISOString(),data:{email_id:'item1'}})
+ const sig=new Webhook(env.RESEND_WEBHOOK_SECRET).sign('event',now,body)
+ return request('/api/resend',{method:'POST',body:invalid?body+' ':body,headers:{'svix-id':'event','svix-timestamp':String(Math.floor(+now/1000)),'svix-signature':sig}})
+}
+assert.equal((await emit('delivered',true)).status,401)
+for(const e of ['opened','delivered','delivered','clicked','delivery_delayed'])assert.equal((await emit(e)).status,200)
+assert.equal((await stats('status=delivered')).total,1)
+assert.equal((await stats('status=clicked')).total,1)
+assert.equal((await stats('role=creator&status=opened')).total,0)
+assert.equal((await stats('days=7')).mail.find(m=>m.status==='delivered').delivered,1)
+assert.equal((await (await query(csv+'brand&status=delivered')).text()).trim().split('\n').length,2)
+console.log('Dashboard, CSV, access and signed event checks passed')

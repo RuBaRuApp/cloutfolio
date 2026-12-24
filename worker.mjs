@@ -1,3 +1,4 @@
+import {dashboard,events} from './admin.mjs'
 import {configured,deliver,unsubscribe} from './welcome.mjs'
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 let keys
@@ -44,41 +45,16 @@ async function signup(req,env,url,ctx){
  if(added && active)ctx.waitUntil(deliver(env,email,data.role,token))
  return Response.json({ok:true},{headers:privateHeaders})
 }
-function cell(value){
- const safe=/^[=+@-]/.test(value)?"'"+value:value
- return '"'+safe.replaceAll('"','""')+'"'
-}
-async function admin(req,env,url){
- if(req.method!=='GET')return reply('Method not allowed',405)
- const csv=url.pathname.endsWith('.csv')
- if(!await owner(req,env))return reply('Cloudflare Access required',403)
- const db=env.DB
- if(!csv){
-  const {results}=await db.prepare('SELECT role,count(*) AS n FROM waitlist GROUP BY role').all()
-  const counts={creator:0,brand:0}
-  for(const {role,n} of results)counts[role]=n
-  counts.all=counts.creator+counts.brand
-  const failed=await db.prepare("SELECT count(*) AS n FROM waitlist WHERE welcome_state='failed'").first()
-  return page('<p>Welcome emails · '+(configured(env)?'Configured':'Paused · sender setup required')+' · '+failed.n+' failed</p><p>Download CSV · One row per email and role, including consent and UTC signup time.</p>'+[['creator','Creators'],['brand','Brands & agencies'],['all','All subscriptions']].map(([key,name])=>'<a href="/admin/waitlist.csv?role='+key+'">'+name+' · '+counts[key]+'<span>CSV ↓</span></a>').join(''))
- }
- const role=url.searchParams.get('role')
- if(![...roles,'all'].includes(role))return reply('Invalid role',400)
- const last=await db.prepare('SELECT COALESCE(MAX(id),0) AS id FROM waitlist').first()
- const rows=['email,role,joined_at_utc,consent']
- let cursor=0
- while(cursor<last.id){
-  const {results}=await db.prepare("SELECT id,email,role,joined_at,consent FROM waitlist WHERE id>? AND id<=? AND (?='all' OR role=?) ORDER BY id LIMIT 500").bind(cursor,last.id,role,role).all()
-  for(const r of results){rows.push([r.email,r.role,r.joined_at,r.consent].map(cell).join(','));cursor=r.id}
-  if(results.length<500)break
- }
- return reply(rows.join('\r\n')+'\r\n',200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="cloutfolio-'+role+'.csv"'})
-}
 export default {async fetch(req,env,ctx){
  const url=new URL(req.url),p=url.pathname
  try{
   if(/^\/unsubscribe\/[a-f0-9-]{36}$/.test(p))return await unsubscribe(req,env,url,page,reply)
   if(p==='/api/waitlist')return await signup(req,env,url,ctx)
-  if(['/admin/waitlist','/admin/waitlist/','/admin/waitlist.csv'].includes(p))return await admin(req,env,url)
+  if(p==='/api/resend')return await events(req,env,reply)
+  if(['/admin/waitlist','/admin/waitlist/','/admin/waitlist.csv','/admin/data'].includes(p)){
+   if(!await owner(req,env))return reply('Cloudflare Access required',403)
+   return await dashboard(req,env,url,reply)
+  }
   if(!['GET','HEAD'].includes(req.method))return reply('Method not allowed',405)
   return env.ASSETS.fetch(req)
  }catch{return reply('Temporarily unavailable',503)}
