@@ -4,14 +4,21 @@
 
 Use Node 24. Run `npm ci`, `npm test` and `node preview-admin.mjs`. Open http://127.0.0.1:8779/admin/waitlist. The local preview is entirely synthetic and resets on restart. It does not authenticate, access production D1 or send mail. Do not expose this preview server publicly.
 
-## Release manually
+## Resend email OTP and manual release
 
-1. Check `npx wrangler whoami` and `npx wrangler d1 migrations list DB --remote`. Confirm the intended account and database cloutfolio. For the existing site only 0002_delivery.sql should be pending. Keep your existing RESEND_API_KEY in the Worker.
-2. Before pushing to an auto-deploy branch, run `npm run db:remote` and confirm success. The migration adds the message ID column, event storage and aggregate unsubscribe history. Previous send outcomes are retained.
-3. Review the files. Stage admin.mjs, dashboard.mjs, worker.mjs, welcome.mjs, test.mjs, preview-admin.mjs, drizzle/0002_delivery.sql, package.json, package-lock.json and ADMIN.md. Commit and push manually. If using Workers Builds check that it deployed the same commit. Otherwise run `npm run deploy`.
-4. In Cloudflare Zero Trust create a self-hosted Access app covering cloutfolio.xyz/admin/* with an Allow policy for your exact admin email only. In Worker runtime settings set ACCESS_ISSUER to https://TEAM.cloudflareaccess.com without a trailing slash, ACCESS_AUD to the Access application's audience tag, and WAITLIST_OWNER to the allowed email. Use Secret for WAITLIST_OWNER. The app verifies the signed token on the page, data and CSV routes. Do not apply Access to /api/resend or public signup routes.
-5. In Resend → Webhooks add https://cloutfolio.xyz/api/resend. Select email.delivered, email.bounced, email.failed, email.delivery_delayed, email.complained, email.suppressed, email.opened and email.clicked where available. Scope to the sending domain where supported. Add the endpoint's signing secret as RESEND_WEBHOOK_SECRET in the production Worker's runtime Secrets. This is separate from the sending API key. Verify endpoint status in Resend. Open and click events depend on tracking settings. Review privacy disclosures before enabling tracking.
-6. Sign in at https://cloutfolio.xyz/admin/waitlist and verify role totals against D1. Check anonymous access to /admin/data and /admin/waitlist.csv?role=all returns a sign-in challenge or denial. Test both roles with new aliases under your control. Confirm Delivered in Resend, refresh the dashboard and check the filtered CSV. A repeat signup for the same role does not send again.
+Use the standalone cloutfolio folder with Node 24. No Google client, new email provider, webhook or Zero Trust subscription is required for admin login.
+
+1. Run `npm test`, `npx wrangler whoami`, `npx wrangler secret list` and `npx wrangler d1 migrations list DB --remote`. Verify the production account and RESEND_API_KEY. Keep WELCOME_FROM configured for your verified Resend domain. No new secret is needed. Keep these credentials out of Git.
+2. Apply pending migrations before the push. For the existing dashboard expect 0003_admin_auth.sql (sessions) and 0004_admin_codes.sql (codes), or just 0004 if 0003 is already installed. Review any other pending migrations separately. Run `npm run db:remote` once if needed, then confirm no pending migrations remain. Do not recreate an existing table.
+3. Review `git status --short`. Stage otp-auth.mjs, worker.mjs, dashboard.mjs, test.mjs, drizzle/0003_admin_auth.sql, drizzle/0004_admin_codes.sql, README.md and ADMIN.md. If google-auth.mjs was tracked, stage its deletion too. Commit and push main. Check the production commit in Workers Builds. Use `npm run deploy` only if automated deployment is disabled.
+4. If a separate Access application already protects /admin/*, it may intercept requests before the Worker. Only remove the overlapping policy after the protected Worker is deployed and verified. Use https://cloutfolio.xyz/admin/waitlist directly.
+5. Enter the exact owner email in otp-auth.mjs and use the six-digit email code in the same browser. Codes expire after five minutes, with five attempts per code, one request per minute and at most five per rolling hour. A repeated request from the same browser replaces the old challenge. Check Resend logs if delivery fails. Never share codes or screenshots of active codes. The sender is shared with welcome emails, but sign-in messages are independent of waitlist subscriptions.
+6. Verify dashboard data and CSV export. Sign out and confirm /admin/data and /admin/waitlist.csv?role=all reject anonymous access. Sessions expire after eight hours. Emergency revocation in D1 uses DELETE FROM admin_auth WHERE kind='session'. Keep the admin mailbox secured with MFA.
+
+## Email analytics (separate setup)
+
+1. In Resend → Webhooks add https://cloutfolio.xyz/api/resend. Select email.delivered, email.bounced, email.failed, email.delivery_delayed, email.complained, email.suppressed, email.opened and email.clicked where available. Scope to the sending domain where supported. Add the endpoint's signing secret as RESEND_WEBHOOK_SECRET in the production Worker's runtime Secrets. This is separate from the sending API key. Verify endpoint status in Resend. Open and click events depend on tracking settings. Review privacy disclosures before enabling tracking.
+2. Sign in at https://cloutfolio.xyz/admin/waitlist and verify role totals against D1. Check anonymous access to /admin/data and /admin/waitlist.csv?role=all returns a sign-in challenge or denial. Test both roles with new aliases under your control. Confirm Delivered in Resend, refresh the dashboard and check the filtered CSV. A repeat signup for the same role does not send again.
 
 ## Interpretation
 

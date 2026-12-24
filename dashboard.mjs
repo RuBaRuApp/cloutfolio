@@ -17,7 +17,7 @@ section,.stat{background:white;border:1px solid #dfe6e2;border-radius:18px;paddi
 @media(max-width:620px){nav,main{width:93%}main{padding-top:18px}.brand span{display:none}.cards{gap:9px;margin-top:15px}.stat,section{padding:15px;border-radius:14px}.stat strong{font-size:28px}.stat small{font-size:12px}.stat .row{font-size:13px}.tools{gap:6px}button,select,input,.btn{font-size:13px;padding:10px 9px}#filters input{flex-basis:100%;font-size:16px}#filters select{flex:1;min-width:0}h1{font-size:27px}#summary{grid-template-columns:1fr 1fr}thead{display:none}tbody,tr{display:block}tr{border-bottom:1px solid #dce6e0;padding:12px 0}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 0;font-size:13px}td:first-child{font-size:15px}td:not(:first-child):before{content:attr(data-label);color:#60756f}#tip{font-size:12px}}
 </style>
 <div id="sample" hidden>Interactive preview · Fictional data</div>
-<header><nav><a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36">cloutfolio <span>Admin</span></a><a href="/">Visit website ↗</a></nav></header>
+<header><nav><a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36">cloutfolio <span>Admin</span></a><form method="post" action="/admin/logout"><button type="submit">Sign out</button></form></nav></header>
 <main><div class="row"><div><h1>Waitlist overview</h1><p class="sub" id="updated" role="status">Loading…</p></div>
 <div class="tools"><button id="refresh" aria-label="Refresh dashboard" title="Refresh">↻</button>
 <select aria-label="Signup period" id="days"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all" selected>All time</option></select>
@@ -39,6 +39,7 @@ section,.stat{background:white;border:1px solid #dfe6e2;border-radius:18px;paddi
 <script nonce="${nonce}">(${app.toString()})()</script></html>`
 }
 function app(){
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),title=s=>s[0].toUpperCase()+s.slice(1)
  const names=['accepted','delivered','bounced','delayed','failed','complained','suppressed','pending','disabled','opened','clicked','unknown']
  for(const s of names)$('status').add(new Option(title(s),s))
@@ -100,6 +101,7 @@ function app(){
   $('filtered').removeAttribute('href')
   try{
    const res=await fetch('/admin/data?'+params,{cache:'no-store'})
+   if(res.status===403){location.replace('/admin/waitlist');return}
    if(!res.ok)throw Error()
    const data=await res.json()
    if(id!==seq)return

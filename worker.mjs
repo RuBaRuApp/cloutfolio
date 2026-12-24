@@ -1,17 +1,6 @@
 import {dashboard,events} from './admin.mjs'
 import {configured,deliver,unsubscribe} from './welcome.mjs'
-import {createRemoteJWKSet,jwtVerify} from 'jose'
-let keys
-async function owner(req,env){
- const token=req.headers.get('Cf-Access-Jwt-Assertion')
- const issuer=env.ACCESS_ISSUER
- if(!token||!env.ACCESS_AUD||!env.WAITLIST_OWNER||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))return false
- try{
-  keys??=createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs'))
-  const {payload}=await jwtVerify(token,keys,{issuer,audience:env.ACCESS_AUD,algorithms:['RS256'],requiredClaims:['exp','email']})
-  return payload.email.toLowerCase()===env.WAITLIST_OWNER.toLowerCase()
- }catch{return false}
-}
+import {authorize} from './otp-auth.mjs'
 const privateHeaders={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}
 const reply=(body,status=200,headers={})=>new Response(body,{status,headers:{...privateHeaders,...headers}})
 const page=html=>reply(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Waitlist · Cloutfolio</title>
@@ -51,8 +40,9 @@ export default {async fetch(req,env,ctx){
   if(/^\/unsubscribe\/[a-f0-9-]{36}$/.test(p))return await unsubscribe(req,env,url,page,reply)
   if(p==='/api/waitlist')return await signup(req,env,url,ctx)
   if(p==='/api/resend')return await events(req,env,reply)
-  if(['/admin/waitlist','/admin/waitlist/','/admin/waitlist.csv','/admin/data'].includes(p)){
-   if(!await owner(req,env))return reply('Cloudflare Access required',403)
+  if(['/admin/auth/request','/admin/auth/verify','/admin/auth/new','/admin/logout','/admin/waitlist','/admin/waitlist/','/admin/waitlist.csv','/admin/data'].includes(p)){
+   const auth=await authorize(req,env,url,reply,ctx)
+   if(auth)return auth
    return await dashboard(req,env,url,reply)
   }
   if(!['GET','HEAD'].includes(req.method))return reply('Method not allowed',405)

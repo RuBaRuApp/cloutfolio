@@ -10,7 +10,7 @@ Run `npm ci`, `npm test`, `npm run db:local` and `npm run dev` for local develop
 2. Run `npx wrangler d1 list`. If cloutfolio is absent, run `npx wrangler d1 create cloutfolio`. If it exists, verify its contents and ownership before using it.
 3. Replace only the all-zero database_id in wrangler.jsonc with the actual D1 UUID. Keep binding DB and migrations_dir drizzle.
 4. Review `npm run db:remote` and apply the two pending migrations. Run `npx wrangler deploy --dry-run`, then `npm run deploy`. Complete workers.dev subdomain setup if prompted.
-5. Check the returned URL, /creator/, /brand/, post links, scroll motion and waitlist form. Anonymous /admin/waitlist.csv?role=all must return 403 before Access setup. No email is sent unless RESEND_API_KEY and WELCOME_FROM are set. Leave these unset for now.
+5. Check the returned URL, /creator/, /brand/, post links, scroll motion and waitlist form. Anonymous /admin/waitlist.csv?role=all must return 403 when signed out. No email is sent unless RESEND_API_KEY and WELCOME_FROM are set. Leave these unset for now.
 
 ## 2. GitHub
 
@@ -27,9 +27,7 @@ In Cloudflare Workers & Pages open cloutfolio → Settings → Builds → connec
 
 ## 4. Restrict subscriber access
 
-In Cloudflare Zero Trust configure an identity provider, then Access → Applications → Add → Self-hosted. Protect cloutfolio.xyz/admin/* only. Allow the designated owner's exact email only. In Worker settings configure ACCESS_ISSUER as https://TEAM.cloudflareaccess.com without a trailing slash, ACCESS_AUD as the application's audience tag, and WAITLIST_OWNER as the approved email secret. Keep the latter out of Git. Persist nonsecret configuration in wrangler.jsonc vars before the next deploy. The Worker rejects missing or invalid signed Access tokens even through workers.dev.
-
-Verify the owner's dashboard and all three downloads. Test signed-out access and confirm anonymous visitors can still join. Test a signup using an address you control and check that duplicate submissions count once per role.
+Follow [the Resend OTP release guide](ADMIN.md). Only the designated mailbox can sign in, on cloutfolio.xyz. The workers.dev host cannot access the admin endpoints.
 
 ## 5. Data and QR continuity
 
