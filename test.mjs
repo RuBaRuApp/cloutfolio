@@ -51,3 +51,13 @@ assert.equal((await signup('brand','failure@example.org')).status,200)
 await Promise.all(pending)
 assert.equal(db.prepare("SELECT welcome_state FROM waitlist WHERE email='failure@example.org'").get().welcome_state,'failed')
 console.log('Welcome automation passed with mock delivery')
+for(const [i,role] of ['creator','brand'].entries()){
+ const {html,text}=sent[i]
+ const expected=role==='creator'?['Aanya Mehta','Influence Score','Reputation Score']:['Northstar Studio','CredScore','25/25']
+ for(const part of [...expected,'https://cloutfolio.xyz/'+role+'/']){
+  assert.ok(html.includes(part)&&text.includes(part))
+ }
+ const leaveURL=text.match(/https:\/\/cloutfolio\.xyz\/unsubscribe\/[a-f0-9-]{36}/)[0]
+ assert.ok(html.includes(leaveURL))
+ assert.ok(!sent[1-i].html.includes(leaveURL))
+}
