@@ -61,3 +61,10 @@ for(const [i,role] of ['creator','brand'].entries()){
  assert.ok(html.includes(leaveURL))
  assert.ok(!sent[1-i].html.includes(leaveURL))
 }
+const {configured}=await import('./welcome.mjs')
+const {vars}=JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'))
+assert.equal(vars.PUBLIC_ORIGIN,'https://cloutfolio.xyz')
+assert.equal(vars.WELCOME_FROM,'Cloutfolio <welcome@updates.cloutfolio.xyz>')
+assert.equal(configured(vars),false)
+assert.equal(configured({...vars,RESEND_API_KEY:'mock'}),true)
+console.log('Sender configuration passed')

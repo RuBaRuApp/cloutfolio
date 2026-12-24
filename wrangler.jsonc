@@ -4,6 +4,10 @@
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   "keep_vars": true,
+  "vars": {
+    "PUBLIC_ORIGIN": "https://cloutfolio.xyz",
+    "WELCOME_FROM": "Cloutfolio <welcome@updates.cloutfolio.xyz>"
+  },
   "preview_urls": false,
   "assets": {
     "directory": "./public",
