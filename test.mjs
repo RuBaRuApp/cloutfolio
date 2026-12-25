@@ -110,6 +110,7 @@ const get=(path,cookie)=>call(path,{headers:{cookie}})
 const mails=[]
 globalThis.fetch=async(url,opts)=>{
  assert.equal(url,'https://api.resend.com/emails')
+ assert.equal(opts.redirect,'manual')
  const mail=JSON.parse(opts.body)
  assert.deepEqual(mail.to,[owner])
  mails.push(mail)
@@ -166,3 +167,33 @@ advance(3601)
 await begin()
 await Promise.all(pending)
 console.log('Resend OTP recipient, limits, browser binding, replay, expiry, logout and admin gates passed')
+advance(3601)
+const logs=[],requests=[]
+const originalError=console.error
+try{
+ console.error=(...args)=>logs.push(args)
+ globalThis.fetch=async(url,opts)=>{
+  requests.push(opts)
+  return requests.length===1?new Response('temporary',{status:503}):Response.json({id:'ok'})
+ }
+ const res=await issue()
+ await Promise.all(pending)
+ assert.equal(requests.length,2)
+ assert.equal(requests[0].headers['Idempotency-Key'],requests[1].headers['Idempotency-Key'])
+ assert.equal(requests[0].body,requests[1].body)
+ const retryCode=JSON.parse(requests[0].body).text.match(/\d{6}/)[0]
+ assert.equal((await verify(retryCode,jar(res))).status,303)
+ advance(61)
+ globalThis.fetch=async(url,opts)=>{
+  requests.push(opts)
+  return Response.json({name:'validation_error',message:'private diagnostic data'},{status:403})
+ }
+ await issue()
+ await Promise.all(pending)
+ assert.equal(requests.length,3)
+ assert.equal(db.prepare('SELECT proof FROM admin_codes ORDER BY issued DESC LIMIT 1').get().proof,null)
+ assert.match(JSON.stringify(logs),/validation_error/)
+ assert.ok(!JSON.stringify(logs).includes('private diagnostic data'))
+ assert.ok(!JSON.stringify(logs).includes(owner))
+}finally{console.error=originalError}
+console.log('OTP retry, rejection and redacted logs passed')

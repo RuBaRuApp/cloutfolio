@@ -34,10 +34,27 @@ ${status===503?'':verify?check:request}
 async function send(env,otp){
  const text='Your Cloutfolio admin sign-in code is '+otp+'. It expires in five minutes. Never share this code. If you didn’t request it, ignore this email.'
  const html=`<div style="background:#091316;padding:28px 12px;font:16px/1.55 Arial;color:#ecf6ef"><div style="max-width:420px;margin:auto;background:#122525;padding:26px;border-radius:18px"><b style="font-size:22px">cloutfolio</b><p style="color:#a2e6d4;letter-spacing:2px;font-size:12px">ADMIN SIGN-IN</p><h1 style="font-size:24px">Your one-time code</h1><div style="color:#c8ff00;font:bold 32px monospace;letter-spacing:5px">${otp}</div><p>Enter this code in the browser where you requested it. It expires in five minutes.</p><p style="font-size:14px;color:#bcd0cd">Never share this code. If you didn’t request it, ignore this email.</p></div></div>`
- const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
- headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
- body:JSON.stringify({from:env.WELCOME_FROM,to:[owner],subject:'Your Cloutfolio admin sign-in code',text,html})})
- if(!res.ok)throw Error('Delivery failed')
+ const requestId='admin-otp-'+crypto.randomUUID()
+ const body=JSON.stringify({from:env.WELCOME_FROM,to:[owner],subject:'Your Cloutfolio admin sign-in code',text,html})
+ for(let attempt=1;attempt<=2;attempt++){
+  let res
+  try{
+   res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),
+    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':requestId},body})
+  }catch(err){
+   console.error('Admin OTP transport error',{attempt,reason:err?.name==='TimeoutError'?'timeout':'fetch_failed'})
+   if(attempt===2)throw Error('Delivery failed')
+  }
+  if(res?.ok)return
+  if(res){
+   const detail=await res.json().catch(()=>null)
+   const name=typeof detail?.name==='string'&&/^[a-z_]{2,60}$/.test(detail.name)?detail.name:'unknown'
+   console.error('Admin OTP Resend error',{attempt,status:res.status,name})
+   if(attempt===2||res.status<500)throw Error('Delivery failed')
+  }
+  await new Promise(resolve=>setTimeout(resolve,750))
+ }
+
 }
 export async function authorize(req,env,url,reply,ctx){
  const db=env.DB,p=url.pathname
